@@ -11,6 +11,17 @@ import {
   type DispatchTaskResponse,
   type AgentsCatalogResponse,
   type GpuState,
+  type CheckInstallRequest,
+  type InstallRequest,
+  type CreateTaskRequest,
+  type DispatchTaskRequest,
+  type RefineIssueRequest,
+  type InitProjectRequest,
+  type SkillsCatalogRequest,
+  type ApplySkillsRequest,
+  type ProvisionGPURequest,
+  type RecordStartRequest,
+  type SkillsRequest,
 } from "./shared/messages";
 import {
   DEFAULT_BOT,
@@ -80,126 +91,47 @@ const RECORD_TAB_KEY = "record-tab";
 const heldRecording = createRecordingBox();
 let frameTools: Promise<RecordToolsResponse> | undefined;
 
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-  if (msg?.type === "check-install") {
-    checkInstall(msg.owner, msg.repo)
-      .then((r) => sendResponse(r))
-      .catch((err) => sendResponse({ error: String(err) }));
-    return true;
-  }
-  if (msg?.type === "install") {
-    doInstall(msg.owner, msg.repo, msg.context)
-      .then((r) => sendResponse(r))
-      .catch((err) => sendResponse({ error: String(err) }));
-    return true;
-  }
-  if (msg?.type === "create-task") {
-    createTask(msg.owner, msg.repo, msg.prompt)
-      .then((r) => sendResponse(r))
-      .catch((err) => sendResponse({ error: String(err) }));
-    return true;
-  }
-  if (msg?.type === "dispatch-task") {
-    dispatchTask(msg.owner, msg.repo, msg.model, msg.prompt)
-      .then((r) => sendResponse(r))
-      .catch((err) => sendResponse({ error: String(err) }));
-    return true;
-  }
-  if (msg?.type === "refine-issue") {
-    refineIssue(msg.owner, msg.repo, msg.issue)
-      .then((r) => sendResponse(r))
-      .catch((err) => sendResponse({ error: String(err) }));
-    return true;
-  }
-  if (msg?.type === "init-project") {
-    initProject(msg.owner, msg.repo)
-      .then((r) => sendResponse(r))
-      .catch((err) => sendResponse({ error: String(err) }));
-    return true;
-  }
-  if (msg?.type === "skills-catalog") {
-    getCatalog(msg.owner, msg.repo)
-      .then((r) => sendResponse(r))
-      .catch((err) => sendResponse({ error: String(err) }));
-    return true;
-  }
-  if (msg?.type === "apply-skills") {
-    applySkills(msg.owner, msg.repo, msg.add, msg.remove)
-      .then((r) => sendResponse(r))
-      .catch((err) => sendResponse({ error: String(err) }));
-    return true;
-  }
-  if (msg?.type === "list-repos") {
-    listRepos()
-      .then((r) => sendResponse(r))
-      .catch((err) => sendResponse({ error: String(err) }));
-    return true;
-  }
-  if (msg?.type === "current-repo") {
-    currentRepo()
-      .then((r) => sendResponse(r))
-      .catch((err) => sendResponse({ error: String(err) }));
-    return true;
-  }
-  if (msg?.type === "agents-catalog") {
-    fetchAgentsCatalog()
-      .then((r) => sendResponse(r))
-      .catch((err) => sendResponse({ error: String(err) }));
-    return true;
-  }
-  if (msg?.type === "provision-gpu") {
-    provisionGPU(msg.gpuTypeId, msg.modelId, msg.hf, msg.cloudType)
-      .then((r) => sendResponse(r))
-      .catch((err) => sendResponse({ error: String(err) }));
-    return true;
-  }
-  if (msg?.type === "deprovision-gpu") {
-    deprovisionGPU()
-      .then((r) => sendResponse(r))
-      .catch((err) => sendResponse({ error: String(err) }));
-    return true;
-  }
-  if (msg?.type === "gpu-status") {
-    gpuStatus()
-      .then((r) => sendResponse(r))
-      .catch((err) => sendResponse({ error: String(err) }));
-    return true;
-  }
-  if (msg?.type === "record-start") {
-    recordStart(msg.streamId, msg.tabId)
-      .then((r) => sendResponse(r))
-      .catch((err) => sendResponse({ error: String(err) }));
-    return true;
-  }
-  if (msg?.type === "record-stop") {
-    recordStop()
-      .then((r) => sendResponse(r))
-      .catch((err) => sendResponse({ error: String(err) }));
-    return true;
-  }
-  if (msg?.type === "record-status") {
+// The chrome boundary hands over untyped messages - each row narrows with its request type.
+const asyncHandlers: Record<string, (msg: any) => Promise<unknown>> = {
+  "check-install": (m: CheckInstallRequest) => checkInstall(m.owner, m.repo),
+  install: (m: InstallRequest) => doInstall(m.owner, m.repo, m.context),
+  "create-task": (m: CreateTaskRequest) => createTask(m.owner, m.repo, m.prompt),
+  "dispatch-task": (m: DispatchTaskRequest) => dispatchTask(m.owner, m.repo, m.model, m.prompt),
+  "refine-issue": (m: RefineIssueRequest) => refineIssue(m.owner, m.repo, m.issue),
+  "init-project": (m: InitProjectRequest) => initProject(m.owner, m.repo),
+  "skills-catalog": (m: SkillsCatalogRequest) => getCatalog(m.owner, m.repo),
+  "apply-skills": (m: ApplySkillsRequest) => applySkills(m.owner, m.repo, m.add, m.remove),
+  "list-repos": () => listRepos(),
+  "current-repo": () => currentRepo(),
+  "agents-catalog": () => fetchAgentsCatalog(),
+  "provision-gpu": (m: ProvisionGPURequest) => provisionGPU(m.gpuTypeId, m.modelId, m.hf, m.cloudType),
+  "deprovision-gpu": () => deprovisionGPU(),
+  "gpu-status": () => gpuStatus(),
+  "record-start": (m: RecordStartRequest) => recordStart(m.streamId, m.tabId),
+  "record-stop": () => recordStop(),
+  "record-status": () =>
     recordState()
-      .then((state) => sendResponse({ state }))
-      .catch(() => sendResponse({ state: { status: "idle" } satisfies RecordState }));
-    return true;
-  }
+      .then((state) => ({ state }))
+      .catch(() => ({ state: { status: "idle" } satisfies RecordState })),
+  "record-tools": () => ensureFrameTools(),
+  skills: (m: SkillsRequest) => getSkills(m.owner, m.repo).then((items) => ({ items })),
+};
+
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.type === "record-take") {
     const recording = heldRecording.take();
     if (recording) void ensureFrameTools();
     sendResponse(recording ? ({ recording } satisfies RecordTakeResponse) : {});
     return false;
   }
-  if (msg?.type === "record-tools") {
-    ensureFrameTools().then((r) => sendResponse(r));
-    return true;
-  }
   if (msg?.type === "record-saved") {
     void holdRecording(msg.recording);
     return false;
   }
-  if (msg?.type !== "skills") return false;
-  getSkills(msg.owner, msg.repo)
-    .then((items) => sendResponse({ items }))
+  const handler = asyncHandlers[msg?.type];
+  if (!handler) return false;
+  handler(msg)
+    .then((r) => sendResponse(r))
     .catch((err) => sendResponse({ error: String(err) }));
   return true;
 });
