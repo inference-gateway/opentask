@@ -203,8 +203,17 @@ Under **Options → Orchestrator → CLI Bridge**:
   `extension.token` from `~/.infer/browser_use.yaml` (`infer init` seeds one).
 - **Project directory**: the absolute path the panel's conversations run in, since
   one daemon serves every project.
+- **Let the agent list open tabs**: the `tabs` browser command enumerates every
+  open tab's URL and title, so it stays off until you opt in here.
 
 Then open the side panel and click **Connect**.
+
+Browser commands the daemon sends act only on the tab the agent opens itself: the
+first `navigate` opens it, and `click`, `type`, `read`, and `screenshot` stick to
+that tab until it closes - they never touch the user's other tabs. A command
+without a controlled tab fails and the agent must navigate first. Navigation only
+accepts `http:` and `https:` URLs, refusing `file:`, `chrome:`, `data:`, and
+`javascript:` pages.
 
 An unattended browser can take the same settings from enterprise policy instead. Set
 `bridge-port`, `bridge-token`, and `bridge-project-dir` as strings under
