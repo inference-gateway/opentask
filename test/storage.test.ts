@@ -74,3 +74,16 @@ test("reads no policy when managed storage throws", async () => {
     policyManaged: false,
   });
 });
+
+test("getValid returns the stored value when the guard passes", async () => {
+  const isString = (x: unknown): x is string => typeof x === "string";
+  store = { "valid-key": "stored-value" };
+  expect(await storage.getValid("valid-key", isString, "fallback")).toBe("stored-value");
+});
+
+test("getValid returns the fallback when the key is missing or fails the guard", async () => {
+  const isString = (x: unknown): x is string => typeof x === "string";
+  store = { "valid-key": 42 };
+  expect(await storage.getValid("valid-key", isString, "fallback")).toBe("fallback");
+  expect(await storage.getValid("missing-key", isString, "fallback")).toBe("fallback");
+});

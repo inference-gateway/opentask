@@ -17,8 +17,7 @@ export function InitPanel({ owner, repo, onClose }: { owner: string; repo: strin
 
   useEffect(() => {
     void (async () => {
-      const stored = await storage.get<unknown>("init");
-      setCfg(isInitConfig(stored) ? stored : DEFAULT_INIT);
+      setCfg(await storage.getValid("init", isInitConfig, DEFAULT_INIT));
     })();
   }, []);
 

@@ -19,6 +19,14 @@ export function remove(key: string): Promise<void> {
   return area.remove(key);
 }
 
+// Validated read for a typed setting: a stored value passing the guard returns as T,
+// anything missing or malformed degrades to the fallback. Pairing each key's guard with
+// its default here keeps that default identical across the worker, options page and UI.
+export async function getValid<T>(key: string, isValid: (x: unknown) => x is T, fallback: T): Promise<T> {
+  const stored = await get<unknown>(key);
+  return isValid(stored) ? stored : fallback;
+}
+
 // The CLI bridge settings the extension dials the infer daemon with, blank when
 // unset. policyManaged marks a token supplied by enterprise policy, the sign of an
 // unattended browser that should connect without a click.

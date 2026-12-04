@@ -38,7 +38,7 @@ import {
   enabledPlugins,
   normalizeTimeout,
 } from "./shared/models";
-import type { BotConfig, Permissions, PluginOption, DependenciesConfig } from "./shared/models";
+import type { BotConfig, PluginOption, DependenciesConfig } from "./shared/models";
 import { REGISTRY, parseSource, isCatalogSkill, type CatalogSkill } from "./shared/skills";
 import {
   taskBody,
@@ -158,13 +158,12 @@ async function getSkills(owner: string, repo: string): Promise<Skill[]> {
 }
 
 async function loadPlugins(): Promise<PluginOption[]> {
-  const stored = await storage.get<unknown>("plugins");
-  return Array.isArray(stored) && stored.every(isPluginOption) ? (stored as PluginOption[]) : DEFAULT_PLUGINS;
+  const isPluginList = (x: unknown): x is PluginOption[] => Array.isArray(x) && x.every(isPluginOption);
+  return storage.getValid("plugins", isPluginList, DEFAULT_PLUGINS);
 }
 
 async function loadDependencies(): Promise<DependenciesConfig> {
-  const stored = await storage.get<unknown>("dependencies");
-  return isDependenciesConfig(stored) ? stored : DEFAULT_DEPENDENCIES;
+  return storage.getValid("dependencies", isDependenciesConfig, DEFAULT_DEPENDENCIES);
 }
 
 // Agent names the user checked in the Agents panel (AgentsTab), fed to infer-action's
@@ -184,8 +183,7 @@ async function fetchPluginSkills(): Promise<Skill[]> {
 
 // The single GitHub App config from the Workflow tab, else DEFAULT_BOT.
 async function loadBot(): Promise<BotConfig> {
-  const stored = await storage.get<unknown>("bot");
-  return isBotConfig(stored) ? stored : DEFAULT_BOT;
+  return storage.getValid("bot", isBotConfig, DEFAULT_BOT);
 }
 
 // Every repo the user's gh auth can access (owned, collaborator, org member) as
@@ -272,8 +270,7 @@ async function checkInstall(
 // guidance for the install agent.
 async function installSettingsContext(): Promise<string> {
   const bot: BotConfig = await loadBot();
-  const storedPerms = await storage.get<unknown>("permissions");
-  const perms: Permissions = isPermissions(storedPerms) ? storedPerms : DEFAULT_PERMISSIONS;
+  const perms = await storage.getValid("permissions", isPermissions, DEFAULT_PERMISSIONS);
   const plugins = enabledPlugins(await loadPlugins());
   const agents = await loadSelectedAgents();
   const instructions = (await storage.get<string>("instructions")) ?? DEFAULT_INSTRUCTIONS;
@@ -381,8 +378,7 @@ async function refineIssue(owner: string, repo: string, issue: number): Promise<
 // an init prompt. Like refineIssue, delegates to dispatchTask for dispatch + error handling
 // (including "workflow not found - merge the install PR first" when it isn't installed yet).
 async function initProject(owner: string, repo: string): Promise<DispatchTaskResponse> {
-  const storedInit = await storage.get<unknown>("init");
-  const init = isInitConfig(storedInit) ? storedInit : DEFAULT_INIT;
+  const init = await storage.getValid("init", isInitConfig, DEFAULT_INIT);
   return dispatchTask(owner, repo, "", initPrompt(owner, repo, init));
 }
 
