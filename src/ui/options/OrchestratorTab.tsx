@@ -27,6 +27,7 @@ export function OrchestratorTab({
   const [bridgePort, setBridgePort] = useState("");
   const [bridgeToken, setBridgeToken] = useState("");
   const [bridgeProjectDir, setBridgeProjectDir] = useState("");
+  const [bridgeAllowTabs, setBridgeAllowTabs] = useState(false);
   const [showBridgeToken, setShowBridgeToken] = useState(false);
   const [recordCap, setRecordCap] = useState(String(RECORD_CAP_DEFAULT));
 
@@ -36,6 +37,7 @@ export function OrchestratorTab({
     void storage.get<string>("bridge-token").then((t) => setBridgeToken(t ?? ""));
     void storage.get<unknown>("record-cap-seconds").then((v) => setRecordCap(String(normalizeRecordCap(v))));
     void storage.get<string>("bridge-project-dir").then((d) => setBridgeProjectDir(d ?? ""));
+    void storage.get<boolean>("bridge-allow-tabs").then((v) => setBridgeAllowTabs(v === true));
   }, []);
 
   return (
@@ -143,7 +145,8 @@ export function OrchestratorTab({
             Connect the side panel to <code>infer daemon</code>, which also drives this browser. The port and token come
             from <code>binding</code> in <code>~/.infer/daemon.yaml</code> or <code>extension</code> in{" "}
             <code>~/.infer/browser_use.yaml</code> (<code>infer init</code> seeds a token). Conversations open in the
-            project directory.
+            project directory. Browser commands act only on the tab the agent opens itself, and navigation is limited to
+            http(s) URLs.
           </>
         }
       >
@@ -181,6 +184,15 @@ export function OrchestratorTab({
           onChange={(e) => setBridgeProjectDir(e.target.value)}
           onBlur={(e) => void storage.set("bridge-project-dir", e.target.value.trim())}
         />
+        <ToggleRow
+          checked={bridgeAllowTabs}
+          onChange={(v) => {
+            setBridgeAllowTabs(v);
+            void storage.set("bridge-allow-tabs", v);
+          }}
+        >
+          Let the agent list open tabs
+        </ToggleRow>
       </Section>
 
       <Section

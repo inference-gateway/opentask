@@ -420,12 +420,58 @@ describe("parseHistory", () => {
 });
 
 describe("runCommand", () => {
+  let stored: Record<string, unknown>;
+  let created: string[];
+  let updated: string[];
+  let queried: number;
+  let loadListeners: ((id: number, info: { status?: string }) => void)[];
+
   beforeEach(() => {
+    stored = {};
+    created = [];
+    updated = [];
+    queried = 0;
+    loadListeners = [];
+    // waitForLoad arms its onUpdated listener after the tab call resolves, so the
+    // stub reports "complete" on a timer that runs after registration.
+    const notifyLoaded = () =>
+      setTimeout(
+        () =>
+          loadListeners.forEach((l) => {
+            l(7, { status: "complete" });
+          }),
+        0
+      );
     (globalThis as Record<string, unknown>).chrome = {
+      storage: { local: { get: async (k: string) => ({ [k]: stored[k] }) } },
       tabs: {
-        query: async () => [{ id: 7, url: "https://example.com", title: "Example" }],
+        query: async () => {
+          queried++;
+          return [{ id: 7, url: "https://example.com", title: "Example" }];
+        },
         get: async () => ({ id: 7, url: "https://example.com", title: "Example" }),
-        update: async () => ({}),
+        update: async (_id: number, opts: { url?: string }) => {
+          updated.push(opts.url ?? "");
+          notifyLoaded();
+          return { id: 7, url: opts.url ?? "https://example.com", title: "Example" };
+        },
+        create: async (opts: { url?: string }) => {
+          created.push(opts.url ?? "");
+          notifyLoaded();
+          return { id: 7, url: opts.url ?? "https://example.com", title: "Example" };
+        },
+        onUpdated: {
+          addListener: (fn: (id: number, info: { status?: string }) => void) => {
+            loadListeners.push(fn);
+          },
+          removeListener: (fn: (id: number, info: { status?: string }) => void) => {
+            loadListeners = loadListeners.filter((l) => l !== fn);
+          },
+        },
+        captureVisibleTab: async (_windowId: number, options: { format: string; quality: number }) => {
+          expect(options).toEqual({ format: "jpeg", quality: 80 });
+          return "data:image/jpeg;base64,AAAA";
+        },
       },
       scripting: {
         executeScript: async ({ func, args }: { func: (...a: never[]) => unknown; args: unknown[] }) => {
@@ -437,15 +483,62 @@ describe("runCommand", () => {
         },
       },
     };
+    __reset();
+  });
+
+  // Navigate first, as the agent must: a controlled tab is the only addressable one.
+  function controlPage() {
+    return runCommand({ type: "browser_command", id: "nav", action: "navigate", url: "https://example.com/" });
+  }
+
+  test("commands without a controlled tab fail instead of using the user's active tab", async () => {
+    document.body.innerHTML = '<button id="b"></button>';
+    for (const action of ["click", "type", "read", "screenshot"] as const) {
+      const result = await runCommand({ type: "browser_command", id: `x-${action}`, action });
+      expect(result.error).toBe("no controlled tab: navigate to a page first");
+    }
+    expect(queried).toBe(0);
+  });
+
+  test("navigate rejects non-http(s) URLs and controls no tab", async () => {
+    const attempts = [
+      ["file:///etc/passwd", "file:"],
+      ["chrome://version", "chrome:"],
+      ["javascript:alert(1)", "javascript:"],
+      ["data:text/html,hi", "data:"],
+    ] as const;
+    for (const [url, protocol] of attempts) {
+      const result = await runCommand({ type: "browser_command", id: "n", action: "navigate", url });
+      expect(result.error).toBe(`navigate only accepts http and https URLs, not ${protocol}`);
+    }
+    expect(created).toEqual([]);
+    const later = await runCommand({ type: "browser_command", id: "c", action: "click", selector: "body" });
+    expect(later.error).toBe("no controlled tab: navigate to a page first");
+  });
+
+  test("navigate opens the controlled tab and reports it", async () => {
+    const result = await controlPage();
+    expect(result.error).toBe("");
+    expect(created).toEqual(["https://example.com/"]);
+    expect(result.url).toBe("https://example.com");
+    expect(result.title).toBe("Example");
+  });
+
+  test("a second navigate reuses the controlled tab instead of opening another", async () => {
+    await controlPage();
+    const result = await runCommand({
+      type: "browser_command",
+      id: "n2",
+      action: "navigate",
+      url: "https://other.test/",
+    });
+    expect(result.error).toBe("");
+    expect(created).toEqual(["https://example.com/"]);
+    expect(updated).toEqual(["https://other.test/"]);
   });
 
   test("screenshots use compressed JPEG and report the matching MIME type", async () => {
-    Object.assign(chrome.tabs, {
-      captureVisibleTab: async (_windowId: number, options: { format: string; quality: number }) => {
-        expect(options).toEqual({ format: "jpeg", quality: 80 });
-        return "data:image/jpeg;base64,AAAA";
-      },
-    });
+    await controlPage();
     expect(await runCommand({ type: "browser_command", id: "shot", action: "screenshot" })).toMatchObject({
       image: "AAAA",
       image_mime_type: "image/jpeg",
@@ -454,11 +547,13 @@ describe("runCommand", () => {
   });
 
   test("a click on a missing element surfaces the error instead of silent success", async () => {
+    await controlPage();
     const result = await runCommand({ type: "browser_command", id: "1", action: "click", selector: "#missing" });
     expect(result.error).toBe("selector not found: #missing");
   });
 
   test("a click with a Playwright-style selector surfaces the SyntaxError", async () => {
+    await controlPage();
     const result = await runCommand({
       type: "browser_command",
       id: "2",
@@ -469,6 +564,7 @@ describe("runCommand", () => {
   });
 
   test("a type on a missing element surfaces the error", async () => {
+    await controlPage();
     const result = await runCommand({
       type: "browser_command",
       id: "3",
@@ -480,17 +576,20 @@ describe("runCommand", () => {
   });
 
   test("a read on a missing element surfaces the error instead of empty content", async () => {
+    await controlPage();
     const result = await runCommand({ type: "browser_command", id: "4", action: "read", selector: "#missing" });
     expect(result.error).toBe("selector not found: #missing");
   });
 
   test("a read on an existing textarea returns its value", async () => {
+    await controlPage();
     document.body.innerHTML = '<textarea name="note">hello</textarea>';
     const result = await runCommand({ type: "browser_command", id: "5", action: "read", selector: "textarea" });
     expect(result).toMatchObject({ error: "", content: "hello" });
   });
 
   test("a text= click finds the element by visible text and the click bubbles to a delegated handler", async () => {
+    await controlPage();
     document.body.innerHTML =
       '<table><tbody><tr class="zA"><td><span class="bog">Data restoration is now open</span></td></tr></tbody></table>';
     let clicked = false;
@@ -508,6 +607,7 @@ describe("runCommand", () => {
   });
 
   test("a text= click with no matching text reports selector not found", async () => {
+    await controlPage();
     document.body.innerHTML = "<p>unrelated</p>";
     const result = await runCommand({
       type: "browser_command",
@@ -519,6 +619,7 @@ describe("runCommand", () => {
   });
 
   test("a text= type targets the element containing the text", async () => {
+    await controlPage();
     document.body.innerHTML = "<div>Reply here</div>";
     const result = await runCommand({
       type: "browser_command",
@@ -532,6 +633,7 @@ describe("runCommand", () => {
   });
 
   test("a click on an existing element clicks it and reports no error", async () => {
+    await controlPage();
     document.body.innerHTML = '<button id="b"></button>';
     let clicked = false;
     document.getElementById("b")?.addEventListener("click", () => {
@@ -540,6 +642,20 @@ describe("runCommand", () => {
     const result = await runCommand({ type: "browser_command", id: "6", action: "click", selector: "#b" });
     expect(clicked).toBe(true);
     expect(result.error).toBe("");
+  });
+
+  test("the tabs action is off until the user opts in", async () => {
+    const result = await runCommand({ type: "browser_command", id: "t", action: "tabs" });
+    expect(result.error).toContain("List open tabs");
+    expect(result.tabs).toBeUndefined();
+    expect(queried).toBe(0);
+  });
+
+  test("the tabs action lists open tabs once the user opts in", async () => {
+    stored["bridge-allow-tabs"] = true;
+    const result = await runCommand({ type: "browser_command", id: "t", action: "tabs" });
+    expect(result.error).toBe("");
+    expect(result.tabs).toEqual([{ index: 0, url: "https://example.com", title: "Example", active: true }]);
   });
 });
 
