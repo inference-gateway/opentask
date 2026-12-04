@@ -142,7 +142,14 @@ repository:
   `pull_request_review_comment` (created), plus `workflow_dispatch` with
   `model`, `prompt`, `system_prompt`, `enable_git`, and `agents` inputs.
 - `trigger-phrase: "@opentask"` unless the repo already uses another phrase.
-- `permissions`: `issues: write`, `contents: write`, `pull-requests: write`.
+- Skip bot senders so the agent's own issue and comment writes never
+  re-trigger the workflow: gate the `opentask` job with
+  `if: github.event_name == 'workflow_dispatch' || (github.event.sender.type != 'Bot' && !endsWith(github.actor, '[bot]'))`.
+- Least privilege: set workflow-level `permissions: {}` and scope the write
+  scopes to the `opentask` job - it alone carries `issues: write`,
+  `contents: write`, `pull-requests: write`.
+- Leave `debug` off on the infer-action step - enabling it turns on verbose
+  diagnostic logging for every run.
 - Pass every provider API key secret through to the action (every example carries
   the full block, plus
   `llamacpp-api-url`/`llamacpp-api-key` for self-hosted endpoints), and
@@ -158,6 +165,10 @@ repository:
   `typescript-project.yml`).
 - Use a GitHub App token step (`actions/create-github-app-token`) when the
   repo's other workflows do, feeding its token to checkout and `github-token`.
+- Leave the checkout's token persistence at its default - infer-action's
+  agent and salvage steps push with plain `git push` and authenticate with
+  the token the checkout persists, and the action does not yet support
+  non-persisted checkout credentials.
 - Write clean YAML with no comments - the file is configuration, not
   documentation.
 
