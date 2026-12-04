@@ -48,7 +48,6 @@ jobs:
           VERSION: ${{ steps.resolve.outputs.version }}
         run: |
           set -euo pipefail
-          # Update the pinned version: replace infer-action@vX.Y.Z with the new version
           sed -i "s|inference-gateway/infer-action@v[0-9.]*|inference-gateway/infer-action@$VERSION|" .github/workflows/tasks.yml
           echo "Updated infer-action reference to $VERSION"
 
