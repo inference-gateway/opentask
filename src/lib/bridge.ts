@@ -85,17 +85,23 @@ function startKeepalive() {
   }, PING_INTERVAL_MS);
 }
 
-function disconnect() {
-  wantConnected = false;
+// The shared teardown of a dropped connection: reset the panel's view of the
+// daemon so no stale run, prompt, or tool call survives the socket going away.
+function resetConnection() {
   connected = false;
   running = false;
   activeThreads = [];
   clearPrompts();
+  stopKeepalive();
+  failPendingTools();
+}
+
+function disconnect() {
+  wantConnected = false;
   const sock = ws;
   ws = undefined;
   sock?.close();
-  stopKeepalive();
-  failPendingTools();
+  resetConnection();
   broadcast();
 }
 
@@ -367,12 +373,7 @@ async function connect() {
   socket.onclose = () => {
     if (ws !== socket) return;
     ws = undefined;
-    connected = false;
-    running = false;
-    activeThreads = [];
-    clearPrompts();
-    stopKeepalive();
-    failPendingTools();
+    resetConnection();
     broadcast();
     scheduleReconnect();
   };
