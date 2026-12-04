@@ -60,18 +60,14 @@ function Options() {
 
   useEffect(() => {
     void (async () => {
-      const b = await storage.get<unknown>("bot");
-      setBot(isBotConfig(b) ? b : DEFAULT_BOT);
+      setBot(await storage.getValid("bot", isBotConfig, DEFAULT_BOT));
       const p = mergePrompts(await storage.get<Prompt[]>("prompts"));
       setPromptsText(JSON.stringify(p, null, 2));
       setInstructions((await storage.get<string>("instructions")) ?? DEFAULT_INSTRUCTIONS);
       setRefinePromptText((await storage.get<string>("refinePrompt")) ?? DEFAULT_REFINE_PROMPT);
-      const pm = await storage.get<unknown>("permissions");
-      setPerms(isPermissions(pm) ? pm : DEFAULT_PERMISSIONS);
-      const rf = await storage.get<unknown>("refine");
-      setRefine(isRefineConfig(rf) ? rf : DEFAULT_REFINE);
-      const it = await storage.get<unknown>("init");
-      setInit(isInitConfig(it) ? it : DEFAULT_INIT);
+      setPerms(await storage.getValid("permissions", isPermissions, DEFAULT_PERMISSIONS));
+      setRefine(await storage.getValid("refine", isRefineConfig, DEFAULT_REFINE));
+      setInit(await storage.getValid("init", isInitConfig, DEFAULT_INIT));
       setTimeoutMin(normalizeTimeout(await storage.get<unknown>("timeout")));
       setDebug((await storage.get<boolean>("debug")) ?? false);
       setReviewInline((await storage.get<boolean>("reviewInline")) ?? false);
@@ -82,8 +78,7 @@ function Options() {
       setPlugins(
         DEFAULT_PLUGINS.map((p) => ({ ...p, enabled: stored.find((s) => s.id === p.id)?.enabled ?? p.enabled }))
       );
-      const dp = await storage.get<unknown>("dependencies");
-      const dpc = isDependenciesConfig(dp) ? dp : DEFAULT_DEPENDENCIES;
+      const dpc = await storage.getValid("dependencies", isDependenciesConfig, DEFAULT_DEPENDENCIES);
       setDeps({
         autoDetect: dpc.autoDetect,
         apt: dpc.apt ?? "",
