@@ -37,7 +37,7 @@ import {
   REFINE_SYSTEM_PROMPT,
   initPrompt,
 } from "./shared/task";
-import { CATALOG_URL, agentsFromCatalog, type AgentManifest } from "./shared/agents";
+import { CATALOG_URL, agentsFromCatalog } from "./shared/agents";
 import {
   createRecordingBox,
   frameToolsCommand,
@@ -55,6 +55,19 @@ import { initBridge, callTool, sendUserMessage, startNewSession, CLI_DOWN } from
 initBridge();
 
 const TTL = 10 * 60 * 1000;
+
+// One shared TTL cache over chrome.storage.local: owns the { ts, items } envelope and the
+// staleness rule so callers only say what to fetch. Keys match the per-site copies this
+// replaces, so previously cached entries still read as fresh.
+type Cached<T> = { ts: number; items: T };
+
+async function cachedFor<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const cached = await storage.get<Cached<T>>(key);
+  if (cached && Date.now() - cached.ts < TTL) return cached.items;
+  const items = await load();
+  await storage.set(key, { ts: Date.now(), items });
+  return items;
+}
 
 const TOOL_TIMEOUT_MS = 310_000;
 const PR_RETRY_DELAY_MS = 1500;
@@ -205,15 +218,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 });
 
 async function getSkills(owner: string, repo: string): Promise<Skill[]> {
-  const key = `skills:${owner}/${repo}`;
-  const cached = await storage.get<{ ts: number; items: Skill[] }>(key);
-  const repoSkills =
-    cached && Date.now() - cached.ts < TTL
-      ? cached.items
-      : await fetchFromGitHub(owner, repo).then(async (items) => {
-          await storage.set(key, { ts: Date.now(), items });
-          return items;
-        });
+  const repoSkills = await cachedFor(`skills:${owner}/${repo}`, () => fetchFromGitHub(owner, repo));
 
   const pluginSkills = await fetchPluginSkills();
   const names = new Set(repoSkills.map((s) => s.name));
@@ -460,16 +465,13 @@ async function getCatalog(owner: string, repo: string): Promise<SkillsCatalogRes
 }
 
 async function fetchCatalog(): Promise<CatalogSkill[]> {
-  const key = "skills-catalog";
-  const cached = await storage.get<{ ts: number; items: CatalogSkill[] }>(key);
-  if (cached && Date.now() - cached.ts < TTL) return cached.items;
-  const res = await ghFetch(REGISTRY.owner, REGISTRY.repo, "contents/catalog.json");
-  if (!res.ok) throw await ghFail(res);
-  const file = await res.json();
-  const json = JSON.parse(decodeBase64(file.content));
-  const items: CatalogSkill[] = Array.isArray(json.skills) ? json.skills.filter(isCatalogSkill) : [];
-  await storage.set(key, { ts: Date.now(), items });
-  return items;
+  return cachedFor<CatalogSkill[]>("skills-catalog", async () => {
+    const res = await ghFetch(REGISTRY.owner, REGISTRY.repo, "contents/catalog.json");
+    if (!res.ok) throw await ghFail(res);
+    const file = await res.json();
+    const json = JSON.parse(decodeBase64(file.content));
+    return Array.isArray(json.skills) ? json.skills.filter(isCatalogSkill) : [];
+  });
 }
 
 async function fetchLanguages(owner: string, repo: string): Promise<string[]> {
@@ -482,16 +484,22 @@ async function fetchLanguages(owner: string, repo: string): Promise<string[]> {
 }
 
 // --- Agents catalog ---
+// Thrown by the loader on a non-OK response, so the failure surfaces as { error } at the
+// caller without ever being written into the cache.
+class HttpError extends Error {}
+
 async function fetchAgentsCatalog(): Promise<AgentsCatalogResponse> {
-  const key = "agents-catalog";
-  const cached = await storage.get<{ ts: number; items: AgentManifest[] }>(key);
-  if (cached && Date.now() - cached.ts < TTL) return { catalog: cached.items };
-  const res = await fetch(CATALOG_URL);
-  if (!res.ok) return { error: `Failed to fetch agents catalog (HTTP ${res.status})` };
-  const json = await res.json();
-  const items = agentsFromCatalog(json);
-  await storage.set(key, { ts: Date.now(), items });
-  return { catalog: items };
+  try {
+    const catalog = await cachedFor("agents-catalog", async () => {
+      const res = await fetch(CATALOG_URL);
+      if (!res.ok) throw new HttpError(`Failed to fetch agents catalog (HTTP ${res.status})`);
+      return agentsFromCatalog(await res.json());
+    });
+    return { catalog };
+  } catch (err) {
+    if (err instanceof HttpError) return { error: err.message };
+    throw err;
+  }
 }
 
 async function applySkills(owner: string, repo: string, add: string[], remove: string[]): Promise<ApplySkillsResponse> {
