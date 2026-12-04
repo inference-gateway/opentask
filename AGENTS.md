@@ -31,7 +31,7 @@ TypeScript/TSX with ES modules, two-space indentation, double quotes, semicolons
 
 - Write self-explanatory code: clear names and small, single-purpose functions carry the intent.
   If a block needs a comment to be understood, extract it into a well-named function or variable.
-- No inline comments inside function bodies.
+- No inline comments inside function bodies. `task lint` rejects indented `//` lines.
 - Doc comments on functions and types are at most 5 lines: what it does and why, not how.
 - No comments above modules, packages, or files: no Go package doc comment above the `package`
   line, no Rust `//!` crate or module docs, no Python module docstring, no TypeScript `@fileoverview`
