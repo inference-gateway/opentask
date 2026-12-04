@@ -5,6 +5,9 @@ name: Claude Code
 # Source of truth: inference-gateway/.github/.github/workflows/claude.yml
 # Inputs are managed centrally in inference-gateway/.github/repos.yaml (the entry's orchestrators.claude block).
 # Do not hand-edit setup here; change the reusable workflow or repos.yaml instead.
+# The @main ref is deliberate: the org's setup-orchestrators workflow renders these callers with
+# @main hardcoded and bumps reusable workflow versions centrally (bump-actions.yml), so a tag pin
+# here would be reverted on the next org sync.
 
 on:
   workflow_dispatch:
