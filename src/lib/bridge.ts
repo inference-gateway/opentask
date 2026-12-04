@@ -616,8 +616,6 @@ async function exec(cmd: BrowserCommand): Promise<Record<string, unknown>> {
   if (cmd.action === "navigate") {
     if (!cmd.url) throw new Error("navigate requires url");
     const protocol = new URL(cmd.url).protocol;
-    // The extension holds <all_urls>, so scheme filtering here is what keeps
-    // model-driven navigation off file:, chrome:, data: and javascript: pages.
     if (protocol !== "http:" && protocol !== "https:")
       throw new Error(`navigate only accepts http and https URLs, not ${protocol}`);
     const existing =
@@ -632,8 +630,6 @@ async function exec(cmd: BrowserCommand): Promise<Record<string, unknown>> {
   }
 
   if (cmd.action === "tabs") {
-    // Enumerates every open tab's URL and title, so it stays behind a user
-    // opt-in instead of being part of the default command set.
     if (!(await storage.get<boolean>("bridge-allow-tabs")))
       throw new Error('the tabs action is off: enable "List open tabs" in Options -> Orchestrator -> CLI Bridge');
     const focusedId = await activeTabId();
@@ -643,8 +639,6 @@ async function exec(cmd: BrowserCommand): Promise<Record<string, unknown>> {
     };
   }
 
-  // Only the tab the agent opened itself is addressable: falling back to the
-  // user's focused tab would let a confused agent click, type and read there.
   const tab = controlledTabId === undefined ? undefined : await chrome.tabs.get(controlledTabId).catch(() => undefined);
   if (tab?.id === undefined) throw new Error("no controlled tab: navigate to a page first");
   const tabId = tab.id;

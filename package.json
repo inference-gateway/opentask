@@ -8,7 +8,8 @@
     "build": "bun run build.ts",
     "test": "bun test",
     "typecheck": "tsc",
-    "lint": "biome check .",
+    "lint": "biome check . && bun run lint:comments",
+    "lint:comments": "! grep -rnE '^[[:space:]]+//' src test build.ts tools --include='*.ts' --include='*.tsx' | grep -vE '//[[:space:]]*(biome-ignore|@ts-|eslint-)'",
     "format": "biome format --write .",
     "icons": "bun run tools/generate-icons.ts"
   },

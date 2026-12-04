@@ -432,8 +432,6 @@ describe("runCommand", () => {
     updated = [];
     queried = 0;
     loadListeners = [];
-    // waitForLoad arms its onUpdated listener after the tab call resolves, so the
-    // stub reports "complete" on a timer that runs after registration.
     const notifyLoaded = () =>
       setTimeout(
         () =>
@@ -486,7 +484,6 @@ describe("runCommand", () => {
     __reset();
   });
 
-  // Navigate first, as the agent must: a controlled tab is the only addressable one.
   function controlPage() {
     return runCommand({ type: "browser_command", id: "nav", action: "navigate", url: "https://example.com/" });
   }
