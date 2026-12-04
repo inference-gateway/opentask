@@ -4,6 +4,7 @@ import { App } from "./ui/App";
 import { InstallPanel } from "./ui/InstallPanel";
 import { SkillsPanel } from "./ui/SkillsPanel";
 import { InitPanel } from "./ui/InitPanel";
+import { ask } from "./ui/ask";
 import type { View, SkillResult } from "./ui/types";
 import { isCommentBox, getTrigger, repoFromUrl, issueFromUrl } from "./lib/dom";
 import { DEFAULT_REFINE, isRefineConfig } from "./shared/models";
@@ -47,13 +48,9 @@ type SkillState = {
 let skill: SkillState | null = null;
 
 function fetchSkills(owner: string, repo: string): Promise<Skill[]> {
-  return new Promise((resolve) => {
-    if (!chrome.runtime?.id) return resolve([]);
-    chrome.runtime.sendMessage({ type: "skills", owner, repo }, (resp) => {
-      if (chrome.runtime?.lastError || !resp || resp.error) return resolve([]);
-      resolve(resp.items ?? []);
-    });
-  });
+  return new Promise((resolve) =>
+    ask({ type: "skills", owner, repo }, (resp) => resolve(resp.error ? [] : ((resp.items as Skill[]) ?? [])))
+  );
 }
 
 async function onInput(box: HTMLTextAreaElement): Promise<void> {
@@ -413,11 +410,11 @@ function tryInjectRefine(): void {
 }
 
 function refineNow(btn: HTMLButtonElement, loc: { owner: string; repo: string; issue: number }): void {
-  if (!chrome.runtime?.id || refined) return;
+  if (refined) return;
   btn.disabled = true;
   btn.textContent = "Refining…";
-  chrome.runtime.sendMessage({ type: "refine-issue", ...loc }, (resp) => {
-    if (chrome.runtime?.lastError || !resp || resp.error) {
+  ask({ type: "refine-issue", ...loc }, (resp) => {
+    if (resp.error) {
       btn.disabled = false;
       btn.textContent = "Refine failed";
       setTimeout(() => {
@@ -452,7 +449,7 @@ document.addEventListener(
 function maybeAutoRefine(): void {
   if (!refineCfg.auto) return;
   const loc = issueFromUrl();
-  if (!loc || !chrome.runtime?.id) return;
+  if (!loc) return;
   let ts = 0;
   try {
     const raw = sessionStorage.getItem(REFINE_PENDING);
@@ -463,7 +460,7 @@ function maybeAutoRefine(): void {
     return;
   }
   if (!ts || Date.now() - ts > REFINE_PENDING_TTL_MS) return;
-  chrome.runtime.sendMessage({ type: "refine-issue", ...loc }, () => undefined);
+  ask({ type: "refine-issue", ...loc }, () => undefined);
 }
 
 new MutationObserver(() => {
