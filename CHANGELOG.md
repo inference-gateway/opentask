@@ -2,6 +2,49 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.19.1](https://github.com/inference-gateway/opentask/compare/v1.19.0...v1.19.1) (2026-12-05)
+
+### ♻️ Improvements
+
+* apply code readability guidelines ([#267](https://github.com/inference-gateway/opentask/issues/267)) ([d27ce17](https://github.com/inference-gateway/opentask/commit/d27ce17fbbce54d487e8ee86d4a9cc92bb2f51d4))
+* **background:** fold three hand-rolled TTL caches into one cachedFor helper ([#281](https://github.com/inference-gateway/opentask/issues/281)) ([1cc2750](https://github.com/inference-gateway/opentask/commit/1cc27507dfd82069f0014404f32a68dbec9c086d))
+* **background:** route onMessage through a handler table ([#282](https://github.com/inference-gateway/opentask/issues/282)) ([7ace6f2](https://github.com/inference-gateway/opentask/commit/7ace6f2348db22e0c763df59c2e8dfda53b62ffa))
+* **bridge:** extract shared resetConnection teardown ([#289](https://github.com/inference-gateway/opentask/issues/289)) ([754a491](https://github.com/inference-gateway/opentask/commit/754a491f7db6f099ca23265dc29f44b7bb5fb64e)), closes [#277](https://github.com/inference-gateway/opentask/issues/277)
+* **content:** route runtime message sends through the ask helper ([#290](https://github.com/inference-gateway/opentask/issues/290)) ([fed5cfb](https://github.com/inference-gateway/opentask/commit/fed5cfb7a1720931f4d9b5c6264d4dc6807db4b2))
+* **storage:** collapse guard-or-default setting reads into getValid ([#285](https://github.com/inference-gateway/opentask/issues/285)) ([8e95a58](https://github.com/inference-gateway/opentask/commit/8e95a58751412bca5df2a4e5cfc238e992fa9cf1))
+
+### 🐛 Bug Fixes
+
+* **bridge:** restrict browser commands to the agent-opened tab and http(s) URLs ([#287](https://github.com/inference-gateway/opentask/issues/287)) ([90478d4](https://github.com/inference-gateway/opentask/commit/90478d4dcaf6f016f3a745a8036ff89a8f072fe9)), closes [#275](https://github.com/inference-gateway/opentask/issues/275)
+* **sidepanel:** reload the input history from the CLI after each prompt ([#255](https://github.com/inference-gateway/opentask/issues/255)) ([8aec9a3](https://github.com/inference-gateway/opentask/commit/8aec9a34898b2dc9fa39b4b6cbff4a04470e43f4))
+
+### 👷 CI
+
+* align Dependabot schedule and grouping ([#259](https://github.com/inference-gateway/opentask/issues/259)) ([eea8759](https://github.com/inference-gateway/opentask/commit/eea8759963603fc818e2ba339d4d3c27d111a275))
+* set up orchestrators from repos.yaml ([#261](https://github.com/inference-gateway/opentask/issues/261)) ([e8e9b52](https://github.com/inference-gateway/opentask/commit/e8e9b521c09846654105b32b066dd89d968ddebc))
+* **workflows:** mirror the job-permission hardening into the vendored tasks.yml guide ([#292](https://github.com/inference-gateway/opentask/issues/292)) ([a9f93e8](https://github.com/inference-gateway/opentask/commit/a9f93e8b5fdbf51e9afaaee52cfee8406a4677e3)), references [#156](https://github.com/inference-gateway/opentask/issues/156) [#283](https://github.com/inference-gateway/opentask/issues/283)
+* **workflows:** pin ci runner to ubuntu-24.04 and document org-managed [@main](https://github.com/main) callers ([#286](https://github.com/inference-gateway/opentask/issues/286)) ([c223c4d](https://github.com/inference-gateway/opentask/commit/c223c4df66ff33d4b2b49bcb32adc67a08aa7979))
+* **workflows:** scope permissions to jobs, gate bot senders, drop unused persisted credentials ([#283](https://github.com/inference-gateway/opentask/issues/283)) ([6e3a7d4](https://github.com/inference-gateway/opentask/commit/6e3a7d456b4689061d81d6ed9bc946c699f9d9cc)), references [#273](https://github.com/inference-gateway/opentask/issues/273)
+
+### 📚 Documentation
+
+* **agents:** add code readability guidelines ([#264](https://github.com/inference-gateway/opentask/issues/264)) ([f436939](https://github.com/inference-gateway/opentask/commit/f4369395ee9b2323417322e937d9162fba92fd9e))
+* **agents:** fix repo-nav tab list and stale claims ([#268](https://github.com/inference-gateway/opentask/issues/268)) ([968f606](https://github.com/inference-gateway/opentask/commit/968f6064b1aeeeec349ecc3d1409a5e755371fb8))
+* fix task check description and auto-refine toggle label in README ([#263](https://github.com/inference-gateway/opentask/issues/263)) ([5e8b3b6](https://github.com/inference-gateway/opentask/commit/5e8b3b67e5b7dd5cba4ba664a4c99d223963e1de))
+
+### 🔧 Miscellaneous
+
+* **deps:** bump claude-code 2.1.308 -> 2.1.318 ([#254](https://github.com/inference-gateway/opentask/issues/254)) ([5d0af61](https://github.com/inference-gateway/opentask/commit/5d0af61327ba63cc4050278b120b107b5be5e1d7))
+* **deps:** bump flox dependencies to latest ([#258](https://github.com/inference-gateway/opentask/issues/258)) ([eb1fad8](https://github.com/inference-gateway/opentask/commit/eb1fad8b92f20963fd2029def501aa254c57ae2a))
+* **deps:** bump inference-gateway/infer-action ([#279](https://github.com/inference-gateway/opentask/issues/279)) ([060963d](https://github.com/inference-gateway/opentask/commit/060963d1fd2489869d84fd3150651b293e15e150))
+* **deps:** bump the github-actions group with 2 updates ([#257](https://github.com/inference-gateway/opentask/issues/257)) ([e4c1d57](https://github.com/inference-gateway/opentask/commit/e4c1d57c223a57c6ded37b4a7519af8a8eeea336))
+* **deps:** bump the github-actions group with 2 updates ([#269](https://github.com/inference-gateway/opentask/issues/269)) ([3bf1094](https://github.com/inference-gateway/opentask/commit/3bf1094135447298858d81f2ef32b2782229934a))
+* **deps:** bump the npm group with 2 updates ([#260](https://github.com/inference-gateway/opentask/issues/260)) ([25fb55f](https://github.com/inference-gateway/opentask/commit/25fb55ffe80f16d20d9fab2bbca6f43821aedcc2))
+* **deps:** bump the npm group with 6 updates ([#280](https://github.com/inference-gateway/opentask/issues/280)) ([b06e214](https://github.com/inference-gateway/opentask/commit/b06e2146baf5d97d6e0709aaa8987097bdd1d891))
+* **deps:** bump the npm group with 7 updates ([#256](https://github.com/inference-gateway/opentask/issues/256)) ([2212ba7](https://github.com/inference-gateway/opentask/commit/2212ba70ec6c4b91200c269b8610978d9450e515))
+* **deps:** bump the npm group with 8 updates ([#270](https://github.com/inference-gateway/opentask/issues/270)) ([9290dc2](https://github.com/inference-gateway/opentask/commit/9290dc24b24c022e7c317f7a7f4da5e0f7560084))
+* **lint:** reject inline comments inside function bodies ([#288](https://github.com/inference-gateway/opentask/issues/288)) ([7b02b56](https://github.com/inference-gateway/opentask/commit/7b02b569d4ad7d34a3e52d82ab39e096d86164dd)), references [#287](https://github.com/inference-gateway/opentask/issues/287)
+
 ## [1.19.0](https://github.com/inference-gateway/opentask/compare/v1.18.0...v1.19.0) (2026-11-09)
 
 ### ✨ Features
