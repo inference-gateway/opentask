@@ -1,37 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 import type { AgentManifest } from "../../shared/agents";
 import * as storage from "../../shared/storage";
-import type { AgentsCatalogResponse } from "../../shared/messages";
+import { useAsk } from "../useAsk";
 import { Section } from "./Section";
 import { Input } from "@/ui/components/input";
 import { Switch } from "@/ui/components/switch";
 
 export function AgentsTab() {
-  const [catalog, setCatalog] = useState<AgentManifest[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { status } = useAsk<{ catalog: AgentManifest[] }>({ type: "agents-catalog" }, "Failed to load agents.", []);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    void (async () => {
-      try {
-        const [resp, names] = await Promise.all([
-          chrome.runtime.sendMessage({ type: "agents-catalog" }) as Promise<AgentsCatalogResponse>,
-          storage.get<string[]>("selected-agents"),
-        ]);
-        if ("error" in resp) {
-          setError(resp.error);
-        } else {
-          setCatalog(resp.catalog);
-        }
-        if (Array.isArray(names)) setSelected(new Set(names));
-      } catch (e) {
-        setError(String(e));
-      } finally {
-        setLoading(false);
-      }
-    })();
+    void storage.get<string[]>("selected-agents").then((names) => {
+      if (Array.isArray(names)) setSelected(new Set(names));
+    });
   }, []);
 
   function toggle(name: string) {
@@ -45,16 +28,17 @@ export function AgentsTab() {
   }
 
   const filtered = useMemo(() => {
+    if (status.kind !== "ready") return [];
     const q = query.trim().toLowerCase();
-    if (!q) return catalog;
-    return catalog.filter((a) => {
+    if (!q) return status.data.catalog;
+    return status.data.catalog.filter((a) => {
       const text = `${a.metadata.name} ${a.metadata.description} ${a.metadata.version}`.toLowerCase();
       return text.includes(q);
     });
-  }, [catalog, query]);
+  }, [status, query]);
 
-  if (loading) return <p className="text-sm text-muted-foreground">Loading agents…</p>;
-  if (error) return <p className="text-sm text-destructive">{error}</p>;
+  if (status.kind === "loading") return <p className="text-sm text-muted-foreground">Loading agents…</p>;
+  if (status.kind === "error") return <p className="text-sm text-destructive">{status.message}</p>;
 
   return (
     <>

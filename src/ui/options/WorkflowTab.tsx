@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { BotConfig, PluginOption } from "../../shared/models";
 import { DEFAULT_TIMEOUT, githubAppUrl } from "../../shared/models";
+import { ask } from "../ask";
 import { Section, ToggleRow } from "./Section";
 import { Button } from "@/ui/components/button";
 import { Input } from "@/ui/components/input";
@@ -245,12 +246,9 @@ function InstallSection({
     setInstalled(false);
     if (!owner || !repo) return;
     let stale = false;
-    void chrome.runtime
-      .sendMessage({ type: "check-install", owner, repo })
-      .then((resp) => {
-        if (!stale && resp && resp.installed === true) setInstalled(true);
-      })
-      .catch(() => undefined);
+    ask({ type: "check-install", owner, repo }, (resp) => {
+      if (!stale && resp && resp.installed === true) setInstalled(true);
+    });
     return () => {
       stale = true;
     };
@@ -269,7 +267,7 @@ function InstallSection({
   const repoNames = repos.filter((r) => r.startsWith(`${owner}/`)).map((r) => r.slice(owner.length + 1));
 
   function install() {
-    void chrome.runtime.sendMessage({ type: "install", owner, repo, context }).then((resp) => {
+    ask({ type: "install", owner, repo, context }, (resp) => {
       if (!resp) return setState({ kind: "error", message: "Failed to send install request." });
       if (resp.error) return setState({ kind: "error", message: resp.error });
       setState({ kind: "sent" });
