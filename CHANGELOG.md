@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.19.2](https://github.com/inference-gateway/opentask/compare/v1.19.1...v1.19.2) (2026-12-06)
+
+### ♻️ Improvements
+
+* **background:** check gh API responses through ghJson ([#299](https://github.com/inference-gateway/opentask/issues/299)) ([03f7d10](https://github.com/inference-gateway/opentask/commit/03f7d10acf0d047170ce0aaf2cb3143995f7dcb6)), closes [#295](https://github.com/inference-gateway/opentask/issues/295)
+* **messages:** align the message contract with background handlers ([#300](https://github.com/inference-gateway/opentask/issues/300)) ([edc7857](https://github.com/inference-gateway/opentask/commit/edc785753cfaeeb5028bfd0adc8aa67f20ba1776))
+* **options:** route runtime message sends through the ask helper ([#301](https://github.com/inference-gateway/opentask/issues/301)) ([a40c0f2](https://github.com/inference-gateway/opentask/commit/a40c0f24b1b6befdfa8a63f7cb17f1ab7513d97a))
+
+### 👷 CI
+
+* **release:** bump semantic-release to 26.0.1 on node 26 ([#302](https://github.com/inference-gateway/opentask/issues/302)) ([62810d5](https://github.com/inference-gateway/opentask/commit/62810d54d0156d00b89c8d9474757ba3fb9c1e61)), closes [#298](https://github.com/inference-gateway/opentask/issues/298)
+* set up orchestrators from repos.yaml ([#293](https://github.com/inference-gateway/opentask/issues/293)) ([cc82962](https://github.com/inference-gateway/opentask/commit/cc829624a8c984e3e96b2d88177732f80cb9a804))
+
+### 🔧 Miscellaneous
+
+* **deps:** bump flox dependencies to latest ([#294](https://github.com/inference-gateway/opentask/issues/294)) ([0f6c5e4](https://github.com/inference-gateway/opentask/commit/0f6c5e41db4fca661ee600f167e65feb2ba2ff45))
+
 ## [1.19.1](https://github.com/inference-gateway/opentask/compare/v1.19.0...v1.19.1) (2026-12-05)
 
 ### ♻️ Improvements
