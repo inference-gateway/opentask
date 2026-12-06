@@ -6,10 +6,21 @@ import {
   githubError,
   parseGhHttp,
   type Skill,
+  type SkillsResponse,
+  type CheckInstallResponse,
+  type InstallResponse,
+  type CreateTaskResponse,
+  type RefineIssueResponse,
+  type InitProjectResponse,
+  type ListReposResponse,
+  type CurrentRepoResponse,
   type SkillsCatalogResponse,
   type ApplySkillsResponse,
   type DispatchTaskResponse,
   type AgentsCatalogResponse,
+  type ProvisionGPUResponse,
+  type DeprovisionGPUResponse,
+  type GPUStatusResponse,
   type GpuState,
   type CheckInstallRequest,
   type InstallRequest,
@@ -60,7 +71,12 @@ import {
   type RecordState,
 } from "./shared/recording";
 import type { Attachment } from "./shared/agui";
-import type { RecordStopResponse, RecordTakeResponse, RecordToolsResponse } from "./shared/messages";
+import type {
+  RecordStartResponse,
+  RecordStopResponse,
+  RecordTakeResponse,
+  RecordToolsResponse,
+} from "./shared/messages";
 import { initBridge, callTool, sendUserMessage, startNewSession, CLI_DOWN } from "./lib/bridge";
 
 initBridge();
@@ -127,7 +143,7 @@ const asyncHandlers: Record<string, (msg: any) => Promise<unknown>> = {
       .then((state) => ({ state }))
       .catch(() => ({ state: { status: "idle" } satisfies RecordState })),
   "record-tools": () => ensureFrameTools(),
-  skills: (m: SkillsRequest) => getSkills(m.owner, m.repo).then((items) => ({ items })),
+  skills: (m: SkillsRequest): Promise<SkillsResponse> => getSkills(m.owner, m.repo).then((items) => ({ items })),
 };
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
@@ -188,7 +204,7 @@ async function loadBot(): Promise<BotConfig> {
 
 // Every repo the user's gh auth can access (owned, collaborator, org member) as
 // "owner/name". Powers the Workflows tab's owner + repository dropdowns.
-async function listRepos(): Promise<{ repos: string[] } | { error: string }> {
+async function listRepos(): Promise<ListReposResponse> {
   const r = await callTool(
     "Bash",
     { command: "gh api 'user/repos?per_page=100' --paginate --jq '.[].full_name'" },
@@ -205,7 +221,7 @@ async function listRepos(): Promise<{ repos: string[] } | { error: string }> {
 
 // The repo the connected CLI is running in ("owner/name"), from its working
 // directory. Preselects the Install form's owner + repository dropdowns.
-async function currentRepo(): Promise<{ repo: string } | { error: string }> {
+async function currentRepo(): Promise<CurrentRepoResponse> {
   const r = await callTool("Bash", { command: "gh repo view --json nameWithOwner -q .nameWithOwner" });
   if (!r.success) return { error: r.error || r.output || "gh repo view failed" };
   return { repo: r.output.trim() };
@@ -253,10 +269,7 @@ async function headShaFor(owner: string, repo: string, branch: string): Promise<
   return createInitialCommit(owner, repo);
 }
 
-async function checkInstall(
-  owner: string,
-  repo: string
-): Promise<{ installed: boolean; url?: string } | { error: string }> {
+async function checkInstall(owner: string, repo: string): Promise<CheckInstallResponse> {
   const res = await ghFetch(owner, repo, `contents/${WORKFLOW_PATH}`);
   if (res.status === HTTP_STATUS.OK) {
     const data = await res.json();
@@ -307,7 +320,7 @@ async function installSettingsContext(): Promise<string> {
 // the CLI owns the canonical install prompt and submits it as a regular chat
 // message, so the turn streams live in the side panel and the push / PR
 // creation go through the usual tool-approval flow there.
-async function doInstall(owner: string, repo: string, context?: string): Promise<{ sent: true } | { error: string }> {
+async function doInstall(owner: string, repo: string, context?: string): Promise<InstallResponse> {
   const extra = [context?.trim(), await installSettingsContext()].filter(Boolean).join("\n");
   if (!startNewSession()) return { error: CLI_DOWN };
   if (!sendUserMessage(`/install-opentask ${owner}/${repo}${extra ? `\n${extra}` : ""}`)) return { error: CLI_DOWN };
@@ -316,7 +329,7 @@ async function doInstall(owner: string, repo: string, context?: string): Promise
 
 // Send a free-text task: open an issue whose body carries the "@opentask" trigger, so
 // the installed workflow fires on issues.opened and the agent picks it up.
-async function createTask(owner: string, repo: string, prompt: string): Promise<{ url: string } | { error: string }> {
+async function createTask(owner: string, repo: string, prompt: string): Promise<CreateTaskResponse> {
   if (!prompt || !prompt.trim()) return { error: "Task is empty." };
   const res = await ghFetch(owner, repo, "issues", {
     method: "POST",
@@ -366,7 +379,7 @@ async function dispatchTask(
 // Refine one existing issue: dispatch the workflow with a refine prompt. Sends no model,
 // so the repository's DEFAULT_MODEL variable picks it. Delegates to dispatchTask for the
 // actual dispatch + error handling.
-async function refineIssue(owner: string, repo: string, issue: number): Promise<DispatchTaskResponse> {
+async function refineIssue(owner: string, repo: string, issue: number): Promise<RefineIssueResponse> {
   const template = (await storage.get<string>("refinePrompt")) ?? DEFAULT_REFINE_PROMPT;
   return dispatchTask(owner, repo, "", refinePrompt(owner, repo, issue, template), {
     enable_git: "false",
@@ -377,7 +390,7 @@ async function refineIssue(owner: string, repo: string, issue: number): Promise<
 // Scaffold a repo: read the global init config, then dispatch the installed workflow with
 // an init prompt. Like refineIssue, delegates to dispatchTask for dispatch + error handling
 // (including "workflow not found - merge the install PR first" when it isn't installed yet).
-async function initProject(owner: string, repo: string): Promise<DispatchTaskResponse> {
+async function initProject(owner: string, repo: string): Promise<InitProjectResponse> {
   const init = await storage.getValid("init", isInitConfig, DEFAULT_INIT);
   return dispatchTask(owner, repo, "", initPrompt(owner, repo, init));
 }
@@ -628,7 +641,7 @@ async function provisionGPU(
   modelId: string,
   hf: string,
   cloudType?: string
-): Promise<{ state: GpuState } | { error: string }> {
+): Promise<ProvisionGPUResponse> {
   const existing = await loadGpuState();
   if (existing.status === "running" || existing.status === "provisioning") {
     return { error: `GPU is already ${existing.status}. Deprovision it first.` };
@@ -657,7 +670,7 @@ async function provisionGPU(
   return { state };
 }
 
-async function deprovisionGPU(): Promise<{ state: GpuState } | { error: string }> {
+async function deprovisionGPU(): Promise<DeprovisionGPUResponse> {
   const state = await loadGpuState();
   if (!state.podId) return { state: { status: "idle" } };
   const res = await runpodFetch(`/pods/${state.podId}`, { method: "DELETE" });
@@ -667,7 +680,7 @@ async function deprovisionGPU(): Promise<{ state: GpuState } | { error: string }
   return { state: idle };
 }
 
-async function gpuStatus(): Promise<{ state: GpuState } | { error: string }> {
+async function gpuStatus(): Promise<GPUStatusResponse> {
   const state = await loadGpuState();
   if (!state.podId || state.status === "idle") return { state };
   const res = await runpodFetch(`/pods/${state.podId}`);
@@ -756,7 +769,7 @@ async function sendToOffscreen(
 // Starts the offscreen recorder, then keeps the metadata the status poll reads and the
 // tab id the outline needs: offscreen documents cannot reach chrome.storage, so the
 // worker owns both.
-async function recordStart(streamId: string, tabId: number): Promise<RecordState | { error: string }> {
+async function recordStart(streamId: string, tabId: number): Promise<RecordStartResponse> {
   if (!supportsTabCapture()) return { error: "Tab recording needs Chrome or Edge." };
   if (await isRecording()) return { error: "A recording is already running." };
   const capSeconds = normalizeRecordCap(await storage.get<unknown>("record-cap-seconds"));

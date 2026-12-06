@@ -12,8 +12,8 @@ export type SkillsResponse = { items: Skill[] } | { error: string };
 export type CheckInstallRequest = { type: "check-install"; owner: string; repo: string };
 export type CheckInstallResponse = { installed: boolean; url?: string } | { error: string };
 
-export type InstallRequest = { type: "install"; owner: string; repo: string; model: string; context?: string };
-export type InstallResponse = { prUrl: string } | { error: string };
+export type InstallRequest = { type: "install"; owner: string; repo: string; context?: string };
+export type InstallResponse = { sent: true } | { error: string };
 
 export type CreateTaskRequest = { type: "create-task"; owner: string; repo: string; prompt: string };
 export type CreateTaskResponse = { url: string } | { error: string };
@@ -26,12 +26,12 @@ export type DispatchTaskResponse = { url: string } | { error: string };
 // Refine one existing issue: dispatch the workflow with a refine prompt for issue #N. Uses
 // the first configured model as default (no model picker at the call sites).
 export type RefineIssueRequest = { type: "refine-issue"; owner: string; repo: string; issue: number };
-export type RefineIssueResponse = { url: string } | { error: string };
+export type RefineIssueResponse = DispatchTaskResponse;
 
 // Scaffold a repo: dispatch the installed workflow to generate AGENTS.md (+ optional
 // githooks/symlinks per the global "init" config) and open a PR.
 export type InitProjectRequest = { type: "init-project"; owner: string; repo: string };
-export type InitProjectResponse = { url: string } | { error: string };
+export type InitProjectResponse = DispatchTaskResponse;
 
 // Skills registry: the full catalog, the names already installed in the repo's
 // .agents/skills/, and the repo's top languages (for suggestion ordering).
@@ -43,8 +43,11 @@ export type SkillsCatalogResponse =
 export type ApplySkillsRequest = { type: "apply-skills"; owner: string; repo: string; add: string[]; remove: string[] };
 export type ApplySkillsResponse = { prUrl: string } | { error: string };
 
-export type AgentsCatalogRequest = { type: "agents-catalog" };
 export type AgentsCatalogResponse = { catalog: AgentManifest[] } | { error: string };
+
+// Every repo the CLI's gh auth can access, and the repo the CLI runs in - both "owner/name".
+export type ListReposResponse = { repos: string[] } | { error: string };
+export type CurrentRepoResponse = { repo: string } | { error: string };
 
 // --- RunPod GPU provisioning ---
 
@@ -164,10 +167,7 @@ export type ProvisionGPURequest = {
 };
 export type ProvisionGPUResponse = { state: GpuState } | { error: string };
 
-export type DeprovisionGPURequest = { type: "deprovision-gpu" };
 export type DeprovisionGPUResponse = { state: GpuState } | { error: string };
-
-export type GPUStatusRequest = { type: "gpu-status" };
 export type GPUStatusResponse = { state: GpuState } | { error: string };
 
 // --- Tab recording (Chrome only) ---
@@ -177,18 +177,13 @@ export type GPUStatusResponse = { state: GpuState } | { error: string };
 export type RecordStartRequest = { type: "record-start"; streamId: string; tabId: number };
 export type RecordStartResponse = RecordState | { error: string };
 
-export type RecordStopRequest = { type: "record-stop" };
 export type RecordStopResponse = RecordState | { error: string };
-
-export type RecordStatusRequest = { type: "record-status" };
 export type RecordStatusResponse = { state: RecordState };
 
 // Claims the capture a cap auto-stop left with the worker - nobody was waiting on
 // that one, so the panel collects it on its next poll. Empty when there is none.
-export type RecordTakeRequest = { type: "record-take" };
 export type RecordTakeResponse = { recording?: Attachment };
 
 // The frame extractor the recording line names: the panel waits on this before
 // sending a capture, so the agent's first look at it cannot miss the binary.
-export type RecordToolsRequest = { type: "record-tools" };
 export type RecordToolsResponse = { ok: true } | { error: string };
