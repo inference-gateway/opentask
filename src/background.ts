@@ -243,6 +243,14 @@ async function ghFail(res: GhResponse): Promise<Error> {
   return new Error(githubError(res.status, await res.text().catch(() => "")));
 }
 
+// The parsed body of a GitHub call that must succeed. Throws the ghFail error on a
+// non-2xx status, so an error body is never read as if it were the payload.
+async function ghJson(owner: string, repo: string, path: string, init?: RequestInit) {
+  const res = await ghFetch(owner, repo, path, init);
+  if (!res.ok) throw await ghFail(res);
+  return res.json();
+}
+
 // The default branch's head sha. GET /repos has no `head` field, so an empty repo is
 // detected where it actually shows: the ref lookup answers 409 "Git Repository is empty."
 // on a repo with no commits - then seed one so there is a base to branch from.
@@ -394,9 +402,7 @@ async function getCatalog(owner: string, repo: string): Promise<SkillsCatalogRes
 
 async function fetchCatalog(): Promise<CatalogSkill[]> {
   return cachedFor<CatalogSkill[]>("skills-catalog", async () => {
-    const res = await ghFetch(REGISTRY.owner, REGISTRY.repo, "contents/catalog.json");
-    if (!res.ok) throw await ghFail(res);
-    const file = await res.json();
+    const file = await ghJson(REGISTRY.owner, REGISTRY.repo, "contents/catalog.json");
     const json = JSON.parse(decodeBase64(file.content));
     return Array.isArray(json.skills) ? json.skills.filter(isCatalogSkill) : [];
   });
@@ -437,7 +443,7 @@ async function applySkills(owner: string, repo: string, add: string[], remove: s
   const base = (await repoRes.json()).default_branch;
 
   const baseSha = await headShaFor(owner, repo, base);
-  const baseTree = (await ghFetch(owner, repo, `git/commits/${baseSha}`).then((r) => r.json())).tree.sha;
+  const baseTree = (await ghJson(owner, repo, `git/commits/${baseSha}`)).tree.sha;
 
   const tree: Record<string, unknown>[] = [];
 
@@ -454,11 +460,11 @@ async function applySkills(owner: string, repo: string, add: string[], remove: s
       if (!files.length) return { error: `Skill "${name}" is empty at its source.` };
       for (const f of files) {
         const rel = f.path.slice(src.path.length + 1);
-        const blob = await ghFetch(src.owner, src.repo, `git/blobs/${f.sha}`).then((r) => r.json());
-        const made = await ghFetch(owner, repo, "git/blobs", {
+        const blob = await ghJson(src.owner, src.repo, `git/blobs/${f.sha}`);
+        const made = await ghJson(owner, repo, "git/blobs", {
           method: "POST",
           body: JSON.stringify({ content: blob.content, encoding: "base64" }),
-        }).then((r) => r.json());
+        });
         tree.push({ path: `.agents/skills/${name}/${rel}`, mode: f.mode, type: "blob", sha: made.sha });
       }
     }
@@ -476,22 +482,22 @@ async function applySkills(owner: string, repo: string, add: string[], remove: s
 
   if (!tree.length) return { error: "Nothing to change." };
 
-  const newTree = await ghFetch(owner, repo, "git/trees", {
+  const newTree = await ghJson(owner, repo, "git/trees", {
     method: "POST",
     body: JSON.stringify({ base_tree: baseTree, tree }),
-  }).then((r) => r.json());
+  });
 
   const parts = [add.length ? `install ${add.join(", ")}` : "", remove.length ? `remove ${remove.join(", ")}` : ""]
     .filter(Boolean)
     .join("; ");
-  const commit = await ghFetch(owner, repo, "git/commits", {
+  const commit = await ghJson(owner, repo, "git/commits", {
     method: "POST",
     body: JSON.stringify({
       message: `chore: update OpenTask skills (${parts})`,
       tree: newTree.sha,
       parents: [baseSha],
     }),
-  }).then((r) => r.json());
+  });
 
   const skillsBranch = `${SKILLS_BRANCH}-${Date.now().toString(36)}`;
   const mk = await ghFetch(owner, repo, "git/refs", {
@@ -518,12 +524,11 @@ async function applySkills(owner: string, repo: string, add: string[], remove: s
 // commits. The git-data route cannot: POST /git/trees rejects an empty tree with
 // 422 "Invalid tree info", and every later call then inherits an undefined sha.
 async function createInitialCommit(owner: string, repo: string): Promise<string> {
-  const res = await ghFetch(owner, repo, "contents/README.md", {
+  const created = await ghJson(owner, repo, "contents/README.md", {
     method: "PUT",
     body: JSON.stringify({ message: "chore: initial commit", content: btoa(`# ${repo}\n`) }),
   });
-  if (!res.ok) throw await ghFail(res);
-  return (await res.json()).commit.sha;
+  return created.commit.sha;
 }
 
 // GitHub's POST /pulls transiently 500s in the moment right after a branch ref is
@@ -554,9 +559,7 @@ function skillsPrBody(add: string[], remove: string[]): string {
 
 // Resolve a ref (branch or tag) to its tree sha: the trees API wants a tree sha, not a ref.
 async function resolveTree(owner: string, repo: string, ref: string): Promise<string> {
-  const res = await ghFetch(owner, repo, `commits/${ref}`);
-  if (!res.ok) throw await ghFail(res);
-  return (await res.json()).commit.tree.sha;
+  return (await ghJson(owner, repo, `commits/${ref}`)).commit.tree.sha;
 }
 
 async function listTreeFiles(
@@ -564,9 +567,7 @@ async function listTreeFiles(
   repo: string,
   treeSha: string
 ): Promise<{ path: string; sha: string; mode: string }[]> {
-  const res = await ghFetch(owner, repo, `git/trees/${treeSha}?recursive=1`);
-  if (!res.ok) throw await ghFail(res);
-  const data = await res.json();
+  const data = await ghJson(owner, repo, `git/trees/${treeSha}?recursive=1`);
   const all = Array.isArray(data.tree) ? data.tree : [];
   return all
     .filter((e: { type: string }) => e.type === "blob")
