@@ -35,6 +35,7 @@ import { PromptsTab } from "./ui/options/PromptsTab";
 import { WorkflowTab } from "./ui/options/WorkflowTab";
 import { DependenciesTab } from "./ui/options/DependenciesTab";
 import { AppearanceTab } from "./ui/options/AppearanceTab";
+import { ask } from "./ui/ask";
 
 function Options() {
   const [bot, setBot] = useState<BotConfig>(DEFAULT_BOT);
@@ -104,14 +105,14 @@ function Options() {
       const justConnected = connected && !wasConnected;
       wasConnected = connected;
       if (!justConnected || loaded) return;
-      void chrome.runtime.sendMessage({ type: "list-repos" }).then((r) => {
+      ask({ type: "list-repos" }, (r) => {
         if (r && Array.isArray(r.repos) && r.repos.length) {
           loaded = true;
           setRepos(r.repos);
           setReposError("");
         } else setReposError(String(r?.error ?? "The CLI returned no repositories."));
       });
-      void chrome.runtime.sendMessage({ type: "current-repo" }).then((r) => {
+      ask({ type: "current-repo" }, (r) => {
         if (r && typeof r.repo === "string" && r.repo.includes("/")) setDefaultRepo(r.repo);
       });
     });
