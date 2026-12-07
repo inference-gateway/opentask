@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.19.3](https://github.com/inference-gateway/opentask/compare/v1.19.2...v1.19.3) (2026-12-07)
+
+### 👷 CI
+
+* **tasks:** drop rust toolchain and stop persisting checkout token ([#304](https://github.com/inference-gateway/opentask/issues/304)) ([d9a2d60](https://github.com/inference-gateway/opentask/commit/d9a2d60ac431745ea321023667a63d2201f9780e)), closes [#303](https://github.com/inference-gateway/opentask/issues/303)
+
+### 🔧 Miscellaneous
+
+* **deps:** bump actions/setup-node ([#305](https://github.com/inference-gateway/opentask/issues/305)) ([77fc946](https://github.com/inference-gateway/opentask/commit/77fc946a22ec4bb27011cf1028d34b305e260f8b))
+* **deps:** bump the npm group with 7 updates ([#306](https://github.com/inference-gateway/opentask/issues/306)) ([2e76bed](https://github.com/inference-gateway/opentask/commit/2e76bede9aa4012cd2d15587114e3a55274f69ff))
+
 ## [1.19.2](https://github.com/inference-gateway/opentask/compare/v1.19.1...v1.19.2) (2026-12-06)
 
 ### ♻️ Improvements
