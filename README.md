@@ -81,6 +81,8 @@ Firefox, and Safari.
   This text is the editable "System instructions" default in **Options → Prompts**. Board writes
   need a token with `Projects: read and write` - enable the GitHub App option, since the default
   `GITHUB_TOKEN` can't reach Projects v2, so without it the agent skips board updates silently.
+  Enabling the option is not enough on its own: the App must also be granted the Projects
+  permission, which the "Create GitHub App" link does not prefill.
 - 🤝 **GitHub App Bot**: Run the agent as your own GitHub App instead of
   `github-actions[bot]`. When configured, the workflow mints an installation token via
   `actions/create-github-app-token` and checks out + comments as the App, so its
@@ -348,7 +350,10 @@ OpenTask Agent workflow to be installed on the repo.
   your GitHub App instead of `github-actions[bot]`. Create an App via the provided
   link, then enter its Client ID and the name of the repo secret holding its private
   key. The App needs `Contents: write`, `Issues: write`, `Pull requests: write`,
-  `Actions: write`, and `Workflows: write`.
+  `Actions: write`, and `Workflows: write`. For project-board tracking it also needs
+  `Projects: read and write`. The "Create GitHub App" link prefills only the first five,
+  so add the Projects permission by hand in the App's settings and approve it on the
+  installation.
 - **Timeout (minutes)**: per-run job timeout for the generated workflow (default 25).
   Applies to newly installed workflows, so re-run **Install** on a repo to update an
   existing one.
@@ -361,7 +366,7 @@ the ones you want. **Re-install the workflow** after changing these.
 
 ### Theme
 
-Choose how the options page and toolbar popup are displayed: **System default**,
+Choose how the options page, toolbar popup, and side panel are displayed: **System default**,
 **Light**, or **Dark**.
 
 ## Privacy
