@@ -127,7 +127,9 @@ for full MV3 compatibility.
 1. In Xcode, select the **macOS** scheme and a **My Mac** destination.
 2. Build and run (⌘R). Safari opens with the extension installed and enabled.
 3. Navigate to any GitHub issue or PR and verify:
-   - Typing `!` opens the skill dropdown
+   - Typing `!` opens the skill dropdown (needs a running `infer` daemon configured
+     in Options -> Orchestrator -> CLI Bridge - the Safari build dials it on its own
+     from the stored token - and a repository with folders under `.agents/skills/`)
    - `Ctrl+Shift+P` (or `Cmd+Shift+P`) opens the quick-prompts palette
    - The lightning bolt button appears in the comment toolbar
    - Settings persist across Safari restarts (Options page)
@@ -213,9 +215,9 @@ Repo-skill tab-completion, quick-prompts, and browser-use automation for AI codi
 
 ### Full description
 
-OpenTask adds these productivity tools to GitHub's comment boxes, repository navigation, and side panel:
+OpenTask adds these productivity tools to GitHub's comment boxes and repository navigation:
 
-**Skill tab-completion.** Type `!` in a comment box to open a keyboard-navigable dropdown of the current repository's skills (fetched from `.agents/skills/` via the GitHub Contents API). Filter as you type with fuzzy matching. Press Tab or Enter to insert `/skill-name` at the caret.
+**Skill tab-completion.** Type `!` in a comment box to open a keyboard-navigable dropdown of the current repository's skills (fetched from `.agents/skills/` through the connected `infer` CLI's `gh`, so the dropdown needs the CLI bridge). Filter as you type with fuzzy matching. Press Tab or Enter to insert `/skill-name` at the caret.
 
 **Quick-prompts palette.** Press Ctrl+Shift+P (or Cmd+Shift+P on Mac) or click the lightning bolt button injected into the comment toolbar to open a searchable palette of `@opentask` directives plus editable templates. Select one to insert it at the caret.
 
@@ -243,7 +245,7 @@ Capture these screenshots at the recommended resolution for each platform:
 ### Reviewer instructions
 
 1. Open any GitHub issue or pull request (e.g. https://github.com/octocat/Hello-World/issues/1).
-2. Focus the comment textarea and type `!` - a dropdown of repo skills should appear below the caret. Arrow keys navigate, Tab/Enter inserts, Esc closes.
+2. Skill listing needs a running `infer` daemon configured in Options -> Orchestrator -> CLI Bridge (the Safari build connects on its own once the token is saved). Open an issue or pull request in a repository with folders under `.agents/skills/` (e.g. https://github.com/inference-gateway/opentask/issues), focus the comment textarea and type `!` - a dropdown of repo skills should appear below the caret. Arrow keys navigate, Tab/Enter inserts, Esc closes. Without a connected daemon, or in a repository without skills, no dropdown appears.
 3. Press Ctrl+Shift+P (or Cmd+Shift+P on Mac) - the quick-prompts palette should open just below the caret of the focused comment box. Type to filter, Enter to insert.
 4. Click the lightning bolt button in the comment toolbar - the same palette opens.
 5. Right-click the extension icon → Preferences (or Safari → Settings → Extensions → OpenTask → Preferences). The options page opens on the Workflows tab with tabs for Orchestrator, Agents, Prompts, Workflows, Dependencies, and Appearance. The editable quick-prompts JSON editor is under Prompts; Save and Reset to defaults buttons sit at the bottom of the page.
