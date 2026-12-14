@@ -148,6 +148,18 @@ bun run build      # outputs dist/
 3. **Load unpacked** and select the `dist/` folder.
 4. Open any GitHub issue/PR, focus the comment box, and type `!`.
 
+**Firefox** (109+): every release also attaches `opentask-firefox.xpi`. It is unsigned,
+so release Firefox only loads it as a temporary add-on that is removed on restart:
+
+1. Download `opentask-firefox.xpi` from the [latest release](https://github.com/inference-gateway/opentask/releases),
+   or run `task build:firefox` and use the `dist/` folder.
+2. Open `about:debugging#/runtime/this-firefox`.
+3. Click **Load Temporary Add-on...** and pick the `.xpi` (or `dist/manifest.json`).
+
+To keep it installed across restarts, use Firefox Developer Edition, Nightly, or ESR,
+set `xpinstall.signatures.required` to `false` in `about:config`, then open
+`about:addons` → gear menu → **Install Add-on From File...** and pick the `.xpi`.
+
 ## Usage
 
 > **Prerequisite:** most features - skill listing, Send/Run task, Skills apply, Init,
@@ -217,13 +229,52 @@ without a controlled tab fails and the agent must navigate first. Navigation onl
 accepts `http:` and `https:` URLs, refusing `file:`, `chrome:`, `data:`, and
 `javascript:` pages.
 
-An unattended browser can take the same settings from enterprise policy instead. Set
-`bridge-port`, `bridge-token`, and `bridge-project-dir` as strings under
-`3rdparty.Extensions.opentask@inference-gateway.github.io` in Firefox's
-`policies.json`, or under `3rdparty.extensions.<extension id>` in Chrome's policy
-(declared by the bundled `managed_schema.json`). A value saved in the options page
-wins over policy. A token from policy makes the bridge connect on its own and
-re-dial every minute, side panel or not.
+An unattended browser can take the same settings from enterprise policy instead.
+`bridge-port`, `bridge-token`, and `bridge-project-dir` are all strings. A value saved
+in the options page wins over policy. A token from policy makes the bridge connect on
+its own and re-dial every minute, side panel or not.
+
+Firefox reads `policies.json` from `/etc/firefox/policies/` on Linux, or from the
+`distribution/` folder next to the Firefox binary (`Firefox.app/Contents/Resources/distribution/`
+on macOS). The key is the gecko id from `manifest.firefox.json`:
+
+```json
+{
+  "policies": {
+    "3rdparty": {
+      "Extensions": {
+        "opentask@inference-gateway.github.io": {
+          "bridge-port": "52789",
+          "bridge-token": "<binding.token>",
+          "bridge-project-dir": "/home/agent/project"
+        }
+      }
+    }
+  }
+}
+```
+
+Chrome on Linux reads any JSON file in `/etc/opt/chrome/policies/managed/` (Chromium:
+`/etc/chromium/policies/managed/`). The extension id depends on where the unpacked
+folder was loaded from - copy it from the extension's card on `chrome://extensions`
+with **Developer mode** on. The keys are declared by the bundled `managed_schema.json`:
+
+```json
+{
+  "3rdparty": {
+    "extensions": {
+      "<extension id>": {
+        "bridge-port": "52789",
+        "bridge-token": "<binding.token>",
+        "bridge-project-dir": "/home/agent/project"
+      }
+    }
+  }
+}
+```
+
+Restart the browser, then check `about:policies` (Firefox) or `chrome://policy`
+(Chrome) - the three values should be listed under the extension.
 
 The panel also mirrors what other daemon clients stream, the desktop app included -
 the daemon tells every connection which threads have an open run (`thread_activity`
