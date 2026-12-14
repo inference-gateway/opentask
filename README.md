@@ -357,6 +357,63 @@ OpenTask Agent workflow to be installed on the repo.
 - **Timeout (minutes)**: per-run job timeout for the generated workflow (default 25).
   Applies to newly installed workflows, so re-run **Install** on a repo to update an
   existing one.
+- **Additional context (optional)**: free text passed to the install agent with the
+  Install/Reconcile request, for anything it should know about the repo's workflow.
+  Used once per install, so no re-install is needed after editing it.
+- **Debug logging** (*Verbose agent logs*): turns on infer-action debug-level logging
+  and diagnostic output in the run logs. Off by default.
+- **Inline PR review comments**: on `pull_request_review_comment` runs, findings are
+  posted as line-anchored comments with one-click suggestion blocks in the Files
+  Changed tab. Off by default.
+
+**Re-install the workflow** after changing Debug logging or Inline PR review comments.
+
+### Images
+
+Optional models for image understanding and generation, set under **Options →
+Workflows → Images**. **Re-install the workflow** after changing these.
+
+- **Vision model** (e.g. `anthropic/claude-haiku-4-5-20251001`): lets the agent read
+  screenshots and diagrams in issues and PRs even when the task model has no vision.
+  Blank turns it off. Add the model provider's API key as a repo secret (for example
+  `ANTHROPIC_API_KEY`).
+- **Image generation model**: the model behind the agent's ImageGeneration, ImageEdit,
+  and ImageVariation tools. Blank keeps the CLI default `openai/gpt-image-2`, which
+  needs the `OPENAI_API_KEY` repo secret.
+
+### Dependencies
+
+Toolchains the agent can use in the workflow run. Enable the ones your repo needs when
+the agent cannot run commands like `go test` or `cargo`. **Re-install the workflow**
+after changing these.
+
+- **Auto-detect language runtimes**: picks toolchains from the repo's GitHub language
+  breakdown at install time. While on, the language toggles below are ignored. Off by
+  default.
+- **Task (go-task)**: on by default, installed as a setup step before infer-action.
+- **Go**, **Rust**, **Node.js / TypeScript**, **Python**: off by default, installed
+  through infer-action's `languages:` input (respecting version files like `go.mod`).
+  Each one also allows its tools in the agent's Bash allow-list (for example `go test`,
+  `cargo`, `npm`/`bun`, `pytest`).
+- **APT packages**: space-separated system packages for infer-action's `apt:` input,
+  for example `libxml2-dev libpq-dev`. Leave empty to omit.
+
+### Prompts
+
+Besides [Quick prompts](#quick-prompts), **Options → Prompts** holds two templates,
+each with a *Restore defaults* button:
+
+- **System instructions**: extra guidance baked into the workflow's
+  `custom-instructions` at install time. **Re-install the workflow** after editing it,
+  or leave it blank to omit the block.
+- **Refine prompt**: the prompt dispatched when you click **Refine** on an issue. The
+  `{owner}`, `{repo}`, and `{issue}` placeholders are filled in at dispatch time, so
+  edits apply on the next Refine without a re-install. For example:
+
+  ```text
+  Refine GitHub issue #{issue} in {owner}/{repo}. Read the relevant code first,
+  then rewrite the body following .github/ISSUE_TEMPLATE/feature_request.md.
+  ```
 
 ### Plugins
 
