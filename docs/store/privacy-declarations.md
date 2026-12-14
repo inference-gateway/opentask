@@ -27,21 +27,27 @@ hides itself without `chrome.tabCapture`.
 > a server by the extension.
 
 ### `activeTab`
-> Grants the browser-use bridge access to the tab the user targets from the side
-> panel (reading the visible page, capturing a screenshot) and lets the popup open
-> the side panel on the current window. Access applies only to the tab the user is
-> acting on.
+> Lets the browser-use bridge click, type, read, and capture a screenshot in the
+> one tab the agent opened itself with its `navigate` command, and lets the popup
+> open the side panel on the current window. The bridge never falls back to the
+> tab the user has focused: until the agent has opened its own tab, every such
+> command fails with "no controlled tab: navigate to a page first".
 
 ### `tabs`
-> Lets the bridge open, focus, inspect, and switch between tabs on the user's behalf
-> (browser-use commands from the side panel) and focus the right window when an
-> approval notification is clicked. Tab URLs are read only to execute the user's
-> requested commands, and they are not collected.
+> Lets the bridge open, navigate, and focus the one tab the agent opened itself
+> (a screenshot activates that tab first), and focuses the right window when an
+> approval notification is clicked. The bridge's `tabs` command, which returns the
+> URL and title of every open tab to the user's local `infer` CLI, is off by
+> default and works only after the user enables "Let the agent list open tabs"
+> (Options -> Orchestrator -> CLI Bridge). Tab URLs are not collected.
 
 ### `scripting`
-> Injects helper scripts into tabs the user targets through the bridge, so the AI
-> agent can read page state (interactive fields, field types) and interact with
-> forms on the user's behalf. Only the user's approved commands are executed.
+> Injects helper scripts only into the one tab the agent opened through the bridge,
+> so the AI agent can read page state (interactive fields, field types) and
+> interact with forms on the user's behalf. Only the user's approved commands are
+> executed. While the user records a tab (Record control), it also injects a red
+> outline into the recorded tab to show that recording is in progress, and removes
+> it when the recording ends.
 
 ### `sidePanel`
 > Opens the extension's side panel - the chat/browser-use UI paired with the local
@@ -49,8 +55,12 @@ hides itself without `chrome.tabCapture`.
 > commands.
 
 ### `alarms`
-> A one-minute recurring alarm redials the local CLI bridge WebSocket when the
-> service worker has been suspended, so an open side panel reconnects on its own.
+> A one-minute recurring alarm retries the local CLI bridge WebSocket while it is
+> disconnected. It dials only when the browser has no side panel (Firefox, Safari),
+> when the bridge token comes from enterprise policy, or when the user clicked
+> Connect earlier in the same service worker lifetime. After the service worker
+> restarts, a Chrome or Edge side panel without a policy token waits for the user's
+> next Connect click.
 
 ### `notifications`
 > Shows a system notification when the AI agent asks the user to approve a tool
@@ -78,9 +88,11 @@ hides itself without `chrome.tabCapture`.
 
 ### Host permissions - `http://*/*`, `https://*/*`, `<all_urls>`
 > Used by the browser-use bridge: the user's locally connected `infer` CLI agent
-> can navigate, read, and act in the tabs the user directs it to, and capture
-> screenshots, from the side panel. Page data from these tabs goes only to the
-> user's own local CLI bridge on localhost, not to the developer or any server.
+> can open one tab of its own with `navigate`, then read, act in, and capture
+> screenshots of that tab only - never any other tab. `navigate` accepts only
+> `http:` and `https:` URLs and refuses others such as `file:`, `chrome:`, `data:`,
+> and `javascript:`. Page data from that tab goes only to the user's own local CLI
+> bridge on localhost, not to the developer or any server.
 
 ### Content-script host access - `https://github.com/*`
 > The content script runs on github.com to detect the issue/PR comment textarea,
