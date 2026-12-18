@@ -3,7 +3,7 @@
   "properties": {
     "bridge-port": {
       "type": "string",
-      "description": "Port of the infer daemon's binding (default 52789)."
+      "description": "Port of the infer daemon's binding (default 27789)."
     },
     "bridge-token": {
       "type": "string",

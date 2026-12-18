@@ -212,7 +212,7 @@ fail with *"Connect the infer daemon to use GitHub features"*.
 
 Under **Options → Orchestrator → CLI Bridge**:
 
-- **Daemon port**: the port the daemon's binding listens on (default `52789`).
+- **Daemon port**: the port the daemon's binding listens on (default `27789`).
 - **Shared token**: copy `binding.token` from `~/.infer/daemon.yaml` or
   `extension.token` from `~/.infer/browser_use.yaml` (`infer init` seeds one).
 - **Project directory**: the absolute path the panel's conversations run in, since
@@ -244,7 +244,7 @@ on macOS). The key is the gecko id from `manifest.firefox.json`:
     "3rdparty": {
       "Extensions": {
         "opentask@inference-gateway.github.io": {
-          "bridge-port": "52789",
+          "bridge-port": "27789",
           "bridge-token": "<binding.token>",
           "bridge-project-dir": "/home/agent/project"
         }
@@ -264,7 +264,7 @@ with **Developer mode** on. The keys are declared by the bundled `managed_schema
   "3rdparty": {
     "extensions": {
       "<extension id>": {
-        "bridge-port": "52789",
+        "bridge-port": "27789",
         "bridge-token": "<binding.token>",
         "bridge-project-dir": "/home/agent/project"
       }
