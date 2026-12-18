@@ -29,7 +29,8 @@ import {
 } from "../shared/agui";
 import type { Event, Interrupt } from "@ag-ui/core";
 
-export const DEFAULT_PORT = "52789";
+// Below every OS's ephemeral range, so no program the OS hands a free port can hold it.
+export const DEFAULT_PORT = "27789";
 const DAEMON_HOST = "127.0.0.1";
 
 let ws: WebSocket | undefined;

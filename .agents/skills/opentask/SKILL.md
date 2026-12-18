@@ -50,7 +50,7 @@ RunPod GPU popup.
    the extracted `dist/`.
 2. **Connect the CLI bridge** (once, for private repos and any write action). Right-click the
    extension -> **Options** -> **Orchestrator** -> **CLI Bridge**: set the CLI port (default
-   `52789`) and the shared token from `extension.token` in `~/.infer/browser_use.yaml`, then
+   `27789`) and the shared token from `extension.token` in `~/.infer/browser_use.yaml`, then
    click **Connect** in the side panel. GitHub calls run `gh api` on that CLI's host; the
    extension stores no GitHub credential.
 3. **Open the GitHub page** for the target repo/issue/PR and use a surface:

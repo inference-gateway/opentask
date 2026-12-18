@@ -154,7 +154,7 @@ export function OrchestratorTab({
         <Input
           id="bridge-port"
           className="w-32"
-          placeholder="52789"
+          placeholder="27789"
           inputMode="numeric"
           value={bridgePort}
           onChange={(e) => setBridgePort(e.target.value)}
