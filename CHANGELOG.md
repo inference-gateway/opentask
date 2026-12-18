@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.19.4](https://github.com/inference-gateway/opentask/compare/v1.19.3...v1.19.4) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **bridge:** dial the daemon's new default port 27789 ([#319](https://github.com/inference-gateway/opentask/issues/319)) ([61610da](https://github.com/inference-gateway/opentask/commit/61610da243036ced49b777c7c200e5753b67e481))
+
+### 📚 Documentation
+
+* add Firefox XPI install and enterprise-policy examples ([#316](https://github.com/inference-gateway/opentask/issues/316)) ([e4f6f30](https://github.com/inference-gateway/opentask/commit/e4f6f305495c66be1e3bbd421d8d6c9e7315dbeb))
+* align store privacy declarations with agent-opened-tab bridge ([#312](https://github.com/inference-gateway/opentask/issues/312)) ([f1d700c](https://github.com/inference-gateway/opentask/commit/f1d700cbc231d660ff81bcc1c191242958ab23c7))
+* document Dependencies, Images, Prompts and workflow toggles ([#314](https://github.com/inference-gateway/opentask/issues/314)) ([0dc14a0](https://github.com/inference-gateway/opentask/commit/0dc14a06e0739ce0070abc6d00a6544f3a71f2ad))
+* note Projects permission for App and side panel theme ([#313](https://github.com/inference-gateway/opentask/issues/313)) ([1fea481](https://github.com/inference-gateway/opentask/commit/1fea481b94294c764d3ceb3d5228b3439263364a))
+* **store:** note CLI bridge prerequisite for the skill dropdown ([#315](https://github.com/inference-gateway/opentask/issues/315)) ([1b63cb9](https://github.com/inference-gateway/opentask/commit/1b63cb97ac67bc0ccfd14815517a627654f2fc82))
+
+### 🔧 Miscellaneous
+
+* **deps:** bump inference-gateway/infer-action ([#317](https://github.com/inference-gateway/opentask/issues/317)) ([b094725](https://github.com/inference-gateway/opentask/commit/b09472524f940a7559988e24c9270e41ff576314))
+* **deps:** bump the npm group with 5 updates ([#318](https://github.com/inference-gateway/opentask/issues/318)) ([af4e06a](https://github.com/inference-gateway/opentask/commit/af4e06a99f6590e98dc5b86a93845167c583332d))
+
 ## [1.19.3](https://github.com/inference-gateway/opentask/compare/v1.19.2...v1.19.3) (2026-12-07)
 
 ### 👷 CI
