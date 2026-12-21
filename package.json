@@ -18,9 +18,9 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "dompurify": "^3.5.1",
-    "lucide-react": "^1.89.0",
-    "marked": "^18.4.1",
-    "radix-ui": "^1.8.4",
+    "lucide-react": "^1.94.0",
+    "marked": "^18.4.2",
+    "radix-ui": "^1.9.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sharp": "^0.35.6",
@@ -29,15 +29,15 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.11",
     "@tailwindcss/cli": "^4.3.5",
     "@types/bun": "^1.4.5",
     "@types/chrome": "^0.3.10",
     "@types/jsdom": "^30.0.0",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "jsdom": "~31.0.1",
+    "jsdom": "~31.3.0",
     "tailwindcss": "4",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }
