@@ -4,10 +4,7 @@ import { DEFAULT_INIT, isInitConfig, type InitConfig } from "../shared/models";
 import { ask } from "./ask";
 
 type SendState =
-  | { kind: "idle" }
-  | { kind: "sending" }
-  | { kind: "sent"; url: string }
-  | { kind: "error"; message: string };
+  { kind: "idle" } | { kind: "sending" } | { kind: "sent"; url: string } | { kind: "error"; message: string };
 
 // Popover for the "Init" repo-nav button. Shows what will be scaffolded (AGENTS.md always,
 // plus the extras enabled in Settings) and dispatches the installed workflow to do it.

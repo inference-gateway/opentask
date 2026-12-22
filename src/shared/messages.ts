@@ -37,8 +37,7 @@ export type InitProjectResponse = DispatchTaskResponse;
 // .agents/skills/, and the repo's top languages (for suggestion ordering).
 export type SkillsCatalogRequest = { type: "skills-catalog"; owner: string; repo: string };
 export type SkillsCatalogResponse =
-  | { catalog: CatalogSkill[]; installed: string[]; languages: string[] }
-  | { error: string };
+  { catalog: CatalogSkill[]; installed: string[]; languages: string[] } | { error: string };
 
 export type ApplySkillsRequest = { type: "apply-skills"; owner: string; repo: string; add: string[]; remove: string[] };
 export type ApplySkillsResponse = { prUrl: string } | { error: string };

@@ -6,10 +6,7 @@ import { CheckList } from "./CheckList";
 
 type Loaded = { catalog: CatalogSkill[]; installed: string[]; languages: string[] };
 type Apply =
-  | { kind: "idle" }
-  | { kind: "applying" }
-  | { kind: "done"; url: string }
-  | { kind: "error"; message: string };
+  { kind: "idle" } | { kind: "applying" } | { kind: "done"; url: string } | { kind: "error"; message: string };
 
 // Multi-select skills list: checked = installed. Applying opens one PR that adds the newly
 // checked skills' folders and removes the unchecked-but-installed ones under .agents/skills/.
